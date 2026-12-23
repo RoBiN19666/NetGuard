@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -61,7 +61,8 @@ namespace NetGuard.Installer
                 Dock = DockStyle.Fill,
                 Height = 42,
                 Text = "Veyon отправляет Magic Packet только на MAC-адрес из каталога. Если MAC пустой, компьютер не разбудить. " +
-                       "Включите ученические ПК, нажмите «Найти MAC (ARP)» и сохраните адреса в Veyon.",
+                       "Включите ученические ПК, нажмите «Найти MAC (ARP)» и обязательно «Сохранить MAC в Veyon». " +
+                       "Кнопка «Отправить» шлёт пакет выбранным строкам (или всем строкам с MAC, если ничего не выбрано).",
                 Margin = new Padding(0, 0, 0, 8)
             };
             root.Controls.Add(info, 0, 0);
@@ -145,7 +146,7 @@ namespace NetGuard.Installer
             _diagnosticsButton.Click += async (sender, args) => await RunDiagnosticsAsync();
             buttons.Controls.Add(_diagnosticsButton);
 
-            _sendButton = new Button { Text = "Отправить Magic Packet", Width = 190, Height = 32 };
+            _sendButton = new Button { Text = "Отправить выбранным / всем", Width = 210, Height = 32 };
             _sendButton.Click += (sender, args) => SendMagicPacket();
             buttons.Controls.Add(_sendButton);
 
@@ -322,30 +323,51 @@ namespace NetGuard.Installer
 
         private void SendMagicPacket()
         {
-            var row = _grid.CurrentRow;
-            if (row == null)
+            var rows = _grid.SelectedRows.Cast<DataGridViewRow>().ToList();
+            if (rows.Count == 0)
             {
-                MessageBox.Show(this, "Выберите компьютер в таблице.", "NetGuard — WoL",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
+                rows = _grid.Rows.Cast<DataGridViewRow>()
+                    .Where(row => string.IsNullOrEmpty(Convert.ToString(row.Cells[3].Value).Trim()) == false)
+                    .ToList();
             }
 
-            var mac = Convert.ToString(row.Cells[3].Value).Trim();
-            if (string.IsNullOrEmpty(mac) || mac == "MAC не задан")
+            var targets = rows
+                .Select(row => new
+                {
+                    Mac = Convert.ToString(row.Cells[3].Value).Trim(),
+                    Name = Convert.ToString(row.Cells[1].Value)
+                })
+                .Where(target => string.IsNullOrEmpty(target.Mac) == false)
+                .ToList();
+
+            if (targets.Count == 0)
             {
-                MessageBox.Show(this, "У выбранного ПК не заполнен MAC.", "NetGuard — WoL",
+                MessageBox.Show(this, "У выбранных ПК не заполнен MAC.", "NetGuard — WoL",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             try
             {
-                var sent = WolSender.Send(mac, _broadcast.Text, _allInterfaces.Checked, AppendLog);
-                AppendLog("Отправлено Magic Packet на " + sent + " адрес(ов) для MAC " + mac + ".");
+                var sent = 0;
+                var sentComputers = 0;
+                foreach (var target in targets)
+                {
+                    var packets = WolSender.Send(target.Mac, _broadcast.Text, _allInterfaces.Checked, AppendLog);
+                    sent += packets;
+                    if (packets > 0)
+                    {
+                        sentComputers++;
+                    }
+                }
+
+                AppendLog("Magic Packet: ПК " + sentComputers + " из " + targets.Count + ", адресов " + sent + ".");
                 MessageBox.Show(this,
-                    "Magic Packet отправлен на " + sent + " адрес(ов).\r\n\r\n" +
+                    "Magic Packet отправлен: ПК " + sentComputers + " из " + targets.Count +
+                    ", адресов " + sent + ".\r\n\r\n" +
                     "Учительский ПК и ученик должны быть в одном broadcast-домене. " +
-                    "Если ПК не проснулся — проверьте BIOS (ErP/Deep Sleep), Fast Startup и настройки NIC.",
+                    "Если ПК не проснулся — проверьте BIOS (ErP/Deep Sleep), Fast Startup и настройки NIC. " +
+                    "Для кнопки Veyon Master MAC должен быть сохранён в Veyon.",
                     "NetGuard — WoL", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception exception)
