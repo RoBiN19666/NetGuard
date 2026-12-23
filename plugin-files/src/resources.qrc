@@ -1,0 +1,5 @@
+<RCC>
+	<qresource prefix="/netguardfiles">
+		<file>files.png</file>
+	</qresource>
+</RCC>

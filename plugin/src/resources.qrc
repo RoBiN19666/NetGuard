@@ -1,0 +1,6 @@
+﻿<RCC>
+	<qresource prefix="/netguard">
+		<file>block.png</file>
+		<file>unblock.png</file>
+	</qresource>
+</RCC>

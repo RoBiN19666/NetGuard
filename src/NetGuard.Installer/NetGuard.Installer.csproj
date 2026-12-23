@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>NetGuardInstaller</AssemblyName>
+    <RootNamespace>NetGuard.Installer</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Management" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.ServiceProcess" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <EmbeddedResource Include="..\..\plugin\NetGuardVeyonPlugin.dll" LogicalName="NetGuardVeyonPlugin.dll" />
+    <EmbeddedResource Include="..\..\plugin-files\NetGuardFilesPlugin.dll" LogicalName="NetGuardFilesPlugin.dll" />
+    <EmbeddedResource Include="..\..\plugin-masterlock\NetGuardMasterLockPlugin.dll" LogicalName="NetGuardMasterLockPlugin.dll" />
+    <EmbeddedResource Include="Resources\veyon-4.9.7.0-win64-setup.exe" LogicalName="VeyonSetup.exe" />
+  </ItemGroup>
+</Project>

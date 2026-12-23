@@ -1,0 +1,13 @@
+# Build output
+dist/
+**/bin/
+**/obj/
+
+# Archives are not part of the repository
+*.zip
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+.vs/
